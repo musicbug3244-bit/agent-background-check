@@ -309,7 +309,7 @@ export class App {
     const form = this.$("#check-form");
     form?.addEventListener("submit", (event) => {
       event.preventDefault();
-      this.check(this.$("#check-url").value);
+      this.check(this.$("#check-url").value).then(() => this.showReport());
     });
     const examples = this.$("#examples");
     if (examples) {
@@ -325,7 +325,7 @@ export class App {
         button.append(label, note);
         button.addEventListener("click", () => {
           this.$("#check-url").value = item.url;
-          this.check(item.url);
+          this.check(item.url).then(() => this.showReport());
         });
         examples.append(button);
       }
@@ -358,6 +358,16 @@ export class App {
       globalThis.navigator?.clipboard?.writeText(text);
       this.$("#copy-vouch").textContent = "Copied";
     });
+  }
+
+  /**
+   * Bring the report into view after a check the visitor started on the page.
+   */
+  showReport() {
+    const section = this.$("#report");
+    if (section && !section.hidden) {
+      section.scrollIntoView({ behavior: globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
+    }
   }
 
   /**

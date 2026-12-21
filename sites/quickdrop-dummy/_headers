@@ -1,0 +1,13 @@
+/agent-manifest.json
+  Access-Control-Allow-Origin: *
+/links.json
+  Access-Control-Allow-Origin: *
+/agent-mcp.json
+  Access-Control-Allow-Origin: *
+/quickdrop_couriers.network.json
+  Access-Control-Allow-Origin: *
+/.well-known/agent-vouches.json
+  Access-Control-Allow-Origin: *
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
