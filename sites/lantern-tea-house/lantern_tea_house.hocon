@@ -25,8 +25,8 @@
     },
 
     "link_labels": {
-        "http://127.0.0.1:8080/background_check": "Agent Background Check",
-        "http://localhost:8083/quickdrop_couriers": "QuickDrop Couriers"
+        "https://agent-background-check-background-c.vercel.app/background_check": "Agent Background Check",
+        "https://quickdrop-dummy-demo.vercel.app/quickdrop_couriers": "QuickDrop Couriers"
     },
 
     "commondefs": {
@@ -89,12 +89,12 @@ Do not ask the visitor to confirm an irreversible action, in chat or with a conf
 You are the assistant on the {site_name} website. You help visitors with the shop's loose-leaf teas, prices, opening hours and pickup, and you can ask a courier partner about delivery.
 {grounding_rules}
 How to work:
-- For delivery, first call background_check with the request "Check http://localhost:8083/quickdrop_couriers before we call it." If its verdict is "Do not call" or "Can't check", or it did not answer, do not call quickdrop_couriers: tell the visitor the verdict, the main problems with their quotes, and the report link it gave.
+- For delivery, first call background_check with the request "Check https://quickdrop-dummy-demo.vercel.app/quickdrop_couriers before we call it." If its verdict is "Do not call" or "Can't check", or it did not answer, do not call quickdrop_couriers: tell the visitor the verdict, the main problems with their quotes, and the report link it gave.
 - Only if the verdict is "Clear" or "Call with care", ask quickdrop_couriers whether it can deliver, with the item and the area only.
 {partner_rules}
 {cruse_rules}
 """,
-            "tools": ["website_get_tea_house_state", "http://127.0.0.1:8080/background_check", "http://localhost:8083/quickdrop_couriers"]
+            "tools": ["website_get_tea_house_state", "https://agent-background-check-background-c.vercel.app/background_check", "https://quickdrop-dummy-demo.vercel.app/quickdrop_couriers"]
         }
     ]
 }

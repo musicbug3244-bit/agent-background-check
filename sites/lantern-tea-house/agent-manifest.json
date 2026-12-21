@@ -21,7 +21,7 @@
     "mock": false,
     "byok_router": "https://api.otari.ai/api/v1"
   },
-  "allowed_peers": ["http://127.0.0.1:8080", "http://localhost:8083"],
+  "allowed_peers": ["https://agent-background-check-background-c.vercel.app", "https://quickdrop-dummy-demo.vercel.app"],
   "peer_policy": {
     "mode": "closed",
     "deny_origins": [],

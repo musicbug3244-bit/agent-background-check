@@ -3,22 +3,22 @@
     {
       "statement": {
         "v": "abc-vouch/1",
-        "network": "http://localhost:8081/lantern_tea_house",
-        "fingerprint": "sha256:a7f8e4542ede326843d632e660aa7a9b2fbd4b4d2f14ed8519b49886bebd59b1",
+        "network": "https://lantern-tea-house-demo.vercel.app/lantern_tea_house",
+        "fingerprint": "sha256:3b28894bf7a6c87f1c7d41c2c325f6e40e94ff5b2f82c22efe022b54b8da4814",
         "verdict": "clear",
         "rules": "abc-rules/2026-12-21",
         "says": "checked-clear",
         "says_text": "I checked this version and found no problems.",
         "signer_name": "Agent Background Check demo signer",
-        "issued_at": "2026-12-21T14:22:57.823Z"
+        "issued_at": "2026-12-21T14:46:15.247Z"
       },
       "public_key": {
         "kty": "EC",
         "crv": "P-256",
-        "x": "xKkWvYSkLjhqe8m7ThOr9bZIQ36CRfBkblviCHmxdRo",
-        "y": "45-waW-7gURTCpfkOZoSivauqL5mmedG7DyxMiH8aok"
+        "x": "qm3_Z98aEBZI8bDoRCpQkw-Gl7l9xAC8V5zk203vJw0",
+        "y": "xaLt-d7xerLtBS20axsByWzaASMCeNah_ZrE_PYlzzM"
       },
-      "signature": "km0lWEApwrwUFNjawwi5GYp3rKmi6ohwfJKs5ARPWbocGHNtEFzRSoV4pgqa1gKpMgi6cVYN2PNOASQ7la5Kcw"
+      "signature": "OJ2RQVOSSqqDKrqi_emGKJprYD-yABbg8vp0edLCX0nPAVR6HfqnBwzE449pDU-YUEPEBU3HjvxxWLAOs3zjvQ"
     }
   ]
 }
