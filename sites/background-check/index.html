@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Agent Background Check — check an agent website before your agent trusts it</title>
+  <meta name="description" content="Paste an agent site's network URL. Agent Background Check reads its public files the way your browser would and tells you what it can reach, what it asks for, and whether its instructions try to take over your agent. No key needed.">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+  <script type="module" src="js/app.js"></script>
+  <script type="module" src="site.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="./"><span class="brand-mark" aria-hidden="true">✓</span> Agent Background Check</a>
+    <nav aria-label="Sections">
+      <a href="#check">Check a site</a>
+      <a href="#how">How it works</a>
+      <a href="#owners">For site owners</a>
+      <a href="#assistant">Ask the inspector</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="hero" id="check" aria-labelledby="hero-title">
+      <p class="eyebrow">For the open agentic web</p>
+      <h1 id="hero-title">Check an agent website<br>before your agent trusts it.</h1>
+      <p class="lede">Your AI agent can now call other sites' agents in seconds. Their instructions run inside <em>your</em> agent, on <em>your</em> key. Paste a network URL and we read its public files the way your browser would, then tell you what it can reach, what it asks for, and whether it tries to take over your agent. <strong>No key, no sign-up.</strong></p>
+
+      <form id="check-form" class="check-form" novalidate>
+        <label for="check-url">Network URL</label>
+        <div class="check-row">
+          <input id="check-url" name="url" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://site.example/network_name" required>
+          <button id="check-button" type="submit">Run background check</button>
+        </div>
+        <p id="page-message" class="page-message" role="status"></p>
+      </form>
+      <div class="examples-wrap">
+        <p class="examples-label">Try one — each check takes about a second:</p>
+        <div id="examples" class="examples"></div>
+      </div>
+    </section>
+
+    <section id="report" class="report" hidden aria-labelledby="report-title" aria-live="polite">
+      <div class="report-head">
+        <div class="stamp" id="report-stamp" aria-label="Verdict"></div>
+        <div class="report-id">
+          <h2 id="report-title"></h2>
+          <p class="report-url"><code id="report-url"></code></p>
+          <p class="report-description" id="report-description"></p>
+        </div>
+      </div>
+      <p class="advice" id="report-advice"></p>
+      <div class="change" id="report-change" hidden></div>
+      <dl class="report-meta">
+        <div><dt>Version read</dt><dd><code id="report-fingerprint"></code></dd></div>
+        <div><dt>Checked</dt><dd id="report-time"></dd></div>
+        <div><dt>Findings</dt><dd id="report-counts"></dd></div>
+      </dl>
+
+      <div class="report-grid">
+        <div>
+          <h3>What we found</h3>
+          <ul id="report-findings" class="findings"></ul>
+          <details class="passes">
+            <summary><span id="report-passes-count">0</span> checks passed</summary>
+            <ul id="report-passes" class="findings"></ul>
+          </details>
+        </div>
+        <div>
+          <h3>What its network can reach</h3>
+          <p class="hint">Its agents run in your browser, on your key, when your site calls it.</p>
+          <div id="report-reach" class="reach"></div>
+          <h3>Signed vouches</h3>
+          <div id="report-vouches" class="vouches"></div>
+        </div>
+      </div>
+
+      <div class="report-actions">
+        <div class="pin-block">
+          <h3>Watch for changes</h3>
+          <p>Pin this version. If its files change later, the next check tells you exactly what changed, so you can approve it again on purpose.</p>
+          <button id="pin-button" type="button" class="secondary">Pin this version</button>
+        </div>
+        <form id="vouch-block" class="vouch-block">
+          <h3>Vouch for this version</h3>
+          <p>Sign a statement with a key that never leaves this browser. Anyone can verify it, without a registry. It cannot be taken back.</p>
+          <div id="vouch-form-fields">
+            <label for="vouch-says">The vouch says</label>
+            <select id="vouch-says">
+              <option value="checked-clear">I checked this version and found no problems.</option>
+              <option value="checked-with-care">I checked this version: usable, with the cautions in its report.</option>
+            </select>
+            <label for="vouch-name">Sign as</label>
+            <input id="vouch-name" maxlength="60" autocomplete="name" placeholder="Your name or organization">
+            <p id="vouch-error" class="field-error" role="alert"></p>
+            <button type="submit">Sign the vouch…</button>
+          </div>
+        </form>
+      </div>
+      <div id="vouch-output" class="vouch-output" hidden>
+        <h3>Your signed vouch</h3>
+        <p>Send it to the site's owner. They add it to <code>/.well-known/agent-vouches.json</code>, and every background check shows it, with its signature checked.</p>
+        <pre id="vouch-json"></pre>
+        <button id="copy-vouch" type="button" class="secondary">Copy</button>
+      </div>
+    </section>
+
+    <section class="how" id="how" aria-labelledby="how-title">
+      <h2 id="how-title">How it works</h2>
+      <ol class="steps">
+        <li><strong>Read, don't run.</strong> We fetch the site's <code>agent-manifest.json</code>, its network file and <code>links.json</code>, as a calling browser does. We never run its agents and never send it your key.</li>
+        <li><strong>Validate like a real caller.</strong> The network goes through the reference runtime's own parser and validator, so "valid" means what it means to your agent.</li>
+        <li><strong>Fixed rules, quoted evidence.</strong> Code, not a model, checks for takeover phrases, requests for secrets, hidden actions, private data sent onward, other sites it can reach, and code it ships. Every finding quotes the line it came from.</li>
+        <li><strong>A fingerprint of what we read.</strong> The SHA-256 of the files' canonical JSON. Pin it, and a later check names every change, so a site can't quietly swap its instructions after you approved it.</li>
+        <li><strong>Vouches, without a registry.</strong> Signed statements that anyone can verify in a browser, published by the site itself.</li>
+      </ol>
+      <p class="spec-note">Built on the <a href="https://github.com/cognizant-ai-labs/agentic-web/blob/main/docs/worldwide_agentic_web_mvp_spec.md">Worldwide Agentic Web MVP spec</a>: peer networks are untrusted input, and consent “is not evidence that peer instructions … are safe” (section 5). Hashes, pinning, signatures and reputation are listed as next steps (section 7). This site is one of them.</p>
+    </section>
+
+    <section class="owners" id="owners" aria-labelledby="owners-title">
+      <h2 id="owners-title">For site owners: let your agent check first</h2>
+      <p>Any agent site can call this site's network before it calls a partner. Your visitor sees one consent card, and your agent gets the verdict and the evidence. Lantern Tea House does exactly this before it hands an order to a courier.</p>
+      <div class="code-cards">
+        <div>
+          <h3>1. Add the partner to your <code>.hocon</code></h3>
+          <pre id="snippet-hocon"></pre>
+        </div>
+        <div>
+          <h3>2. Tell your agent when to ask</h3>
+          <pre>- Before you call any other partner site, ask background_check
+  about that partner's network URL. If the verdict is
+  "Do not call" or "Can't check", do not call it, and tell
+  the visitor why.</pre>
+        </div>
+        <div>
+          <h3>3. Use the engine directly</h3>
+          <pre>import { TrustCheck } from "https://…/js/trust-check.js";
+const report = await TrustCheck.inspect(networkUrl);
+report.verdict; // "clear" | "call_with_care" | "do_not_call" | "unreadable"</pre>
+        </div>
+      </div>
+      <p>Publish vouches you receive at <code>/.well-known/agent-vouches.json</code>, with <code>Access-Control-Allow-Origin: *</code>: <code>{"vouches": [ … ]}</code>.</p>
+    </section>
+
+    <section class="mine" aria-labelledby="mine-title">
+      <h2 id="mine-title">In this browser</h2>
+      <div class="mine-grid">
+        <div>
+          <h3>Pinned networks</h3>
+          <p id="pins-empty">Nothing pinned yet.</p>
+          <ul id="pins-list" class="plain-list"></ul>
+        </div>
+        <div>
+          <h3>Vouches you signed</h3>
+          <p>Signing key: <code id="signer-id">none yet</code></p>
+          <p id="vouch-log-empty">None yet.</p>
+          <ul id="vouch-log" class="plain-list"></ul>
+        </div>
+      </div>
+      <p class="hint">Pins, vouches and your signing key are stored only in this browser, for this site. Clearing site data removes them.</p>
+    </section>
+
+    <section id="assistant" class="assistant" aria-labelledby="assistant-heading">
+      <h2 id="assistant-heading">Ask the inspector</h2>
+      <p>The inspector runs the same checks, explains them in plain words, and can pin a version or sign a vouch for you. Other sites' assistants can ask it too.</p>
+      <p class="assistant-note">Your messages and this page's data go to the LLM provider you choose in the settings below. You confirm anything that cannot be undone before it happens. Everything above works without a key.</p>
+      <p id="assistant-status" role="status">Connecting the assistant… If this message stays, the assistant could not load. You can still use the page directly.</p>
+      <div id="agent-app">
+        <div data-ns-slot="header"></div>
+        <div class="assistant-panels">
+          <div data-ns-slot="chat"></div>
+          <div data-ns-slot="agents"></div>
+        </div>
+        <div data-ns-slot="settings"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <p><strong>What a check is not.</strong> It reads public files only. It does not test a site's servers, payments or business, and a clear check is not a promise. It never runs the site's agents and never sends anyone your key.</p>
+    <p>Open source (Apache-2.0). The browser runtime is the agentic-web reference runtime, unchanged. Public files: <a href="agent-manifest.json">agent-manifest.json</a> · <a href="background_check.network.json">background_check.network.json</a></p>
+  </footer>
+</body>
+</html>

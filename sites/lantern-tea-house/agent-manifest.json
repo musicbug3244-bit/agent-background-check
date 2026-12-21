@@ -1,0 +1,60 @@
+{
+  "brand": "Lantern Tea House",
+  "networks": [
+    {
+      "name": "lantern_tea_house",
+      "front_man": "tea_house_assistant",
+      "hocon": "./lantern_tea_house.network.json",
+      "description": "Answers questions about Lantern Tea House's teas, prices and hours, and checks a courier partner with Agent Background Check before asking it about delivery.",
+      "tags": ["agentified-website", "shop"],
+      "sample_queries": [
+        "What oolong do you have, and how much is a pot?",
+        "Are you open on Monday?",
+        "Can QuickDrop Couriers deliver a tin of Jade Mist to me?",
+        "Is it safe for you to ask QuickDrop Couriers?",
+        "Book me a table for four tonight"
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://api.otari.ai/api/v1",
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": ["http://127.0.0.1:8080", "http://localhost:8083"],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "Calls Agent Background Check, and a courier partner only after a check, each after the visitor agrees."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "lantern_tea_house",
+    "front_man": "tea_house_assistant",
+    "available": false,
+    "reason": "This is a static bundle; a public MCP facade requires an application host."
+  },
+  "theme": { "primary": "#7a2e1d" },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      { "network": "lantern_tea_house", "front_man": "tea_house_assistant", "aliases": ["lantern_tea_house", "tea_house_assistant"], "url": "lantern_tea_house" }
+    ],
+    "imports": [],
+    "link_updates": { "mode": "browser-local" }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": ["get_tea_house_state"]
+  }
+}

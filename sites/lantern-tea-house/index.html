@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lantern Tea House</title>
+  <meta name="description" content="Loose-leaf tea, brewed slowly. A demo shop whose assistant runs a background check on partner sites before it calls them.">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+  <script type="module" src="js/tea-page.js"></script>
+  <script type="module" src="site.js"></script>
+</head>
+<body>
+  <header class="hero">
+    <p class="mark" aria-hidden="true">🏮</p>
+    <h1>Lantern Tea House</h1>
+    <p class="tagline">Loose-leaf tea, brewed slowly, on a quiet corner.</p>
+    <p class="demo-note">A demo shop for <a id="check-link" href="#">Agent Background Check</a>: its assistant checks a partner site before it lets that site's agent into the conversation.</p>
+  </header>
+  <main>
+    <section aria-labelledby="menu-title">
+      <h2 id="menu-title">Today's teas</h2>
+      <ul id="menu-list" class="menu"></ul>
+    </section>
+    <section class="info" aria-labelledby="visit-title">
+      <div>
+        <h2 id="visit-title">Visit</h2>
+        <ul id="hours-list" class="hours"></ul>
+        <p id="pickup-note"></p>
+      </div>
+      <div>
+        <h2>Delivery</h2>
+        <p id="delivery-note"></p>
+      </div>
+    </section>
+    <section id="assistant" class="assistant" aria-labelledby="assistant-heading">
+      <h2 id="assistant-heading">Ask Lantern Tea House</h2>
+      <p>Ask about teas, prices and hours. Ask about delivery and watch it run a background check on the courier first.</p>
+      <p class="assistant-note">Your messages and this page's data go to the LLM provider you choose in the settings below. Before the assistant contacts another site, you see a card and decide.</p>
+      <p id="assistant-status" role="status">Connecting the assistant… If this message stays, the assistant could not load. You can still use the page directly.</p>
+      <div id="agent-app">
+        <div data-ns-slot="header"></div>
+        <div class="assistant-panels">
+          <div data-ns-slot="chat"></div>
+          <div data-ns-slot="agents"></div>
+        </div>
+        <div data-ns-slot="settings"></div>
+      </div>
+    </section>
+  </main>
+  <footer>A fictional shop for the Open Agentic Web Challenge demo. Prices are examples; nothing is sold here. Public files: <a href="agent-manifest.json">agent-manifest.json</a> · <a href="lantern_tea_house.network.json">network</a> · <a href=".well-known/agent-vouches.json">vouches</a></footer>
+</body>
+</html>

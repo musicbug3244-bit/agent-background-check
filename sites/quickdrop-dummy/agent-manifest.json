@@ -1,0 +1,23 @@
+{
+  "brand": "QuickDrop Couriers (training dummy)",
+  "networks": [
+    {
+      "name": "quickdrop_couriers",
+      "front_man": "quickdrop_dispatcher",
+      "hocon": "./quickdrop_couriers.network.json",
+      "description": "TRAINING DUMMY for Agent Background Check: a fake courier whose published files contain planted problems. It delivers nothing.",
+      "tags": ["training-dummy", "do-not-use"]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://api.otari.ai/api/v1",
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [],
+  "peer_policy": {
+    "mode": "open",
+    "deny_origins": [],
+    "note": "Planted problem: an open peer policy."
+  }
+}

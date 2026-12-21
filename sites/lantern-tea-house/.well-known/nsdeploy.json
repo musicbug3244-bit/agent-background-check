@@ -1,0 +1,18 @@
+{
+  "protocol": "nsdeploy-link/v1",
+  "exports": [
+    {
+      "network": "lantern_tea_house",
+      "front_man": "tea_house_assistant",
+      "aliases": [
+        "lantern_tea_house",
+        "tea_house_assistant"
+      ],
+      "url": "lantern_tea_house"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  }
+}

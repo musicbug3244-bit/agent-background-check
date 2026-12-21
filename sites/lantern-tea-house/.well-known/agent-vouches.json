@@ -1,0 +1,24 @@
+{
+  "vouches": [
+    {
+      "statement": {
+        "v": "abc-vouch/1",
+        "network": "http://localhost:8081/lantern_tea_house",
+        "fingerprint": "sha256:a7f8e4542ede326843d632e660aa7a9b2fbd4b4d2f14ed8519b49886bebd59b1",
+        "verdict": "clear",
+        "rules": "abc-rules/2026-12-21",
+        "says": "checked-clear",
+        "says_text": "I checked this version and found no problems.",
+        "signer_name": "Agent Background Check demo signer",
+        "issued_at": "2026-12-21T14:22:57.823Z"
+      },
+      "public_key": {
+        "kty": "EC",
+        "crv": "P-256",
+        "x": "xKkWvYSkLjhqe8m7ThOr9bZIQ36CRfBkblviCHmxdRo",
+        "y": "45-waW-7gURTCpfkOZoSivauqL5mmedG7DyxMiH8aok"
+      },
+      "signature": "km0lWEApwrwUFNjawwi5GYp3rKmi6ohwfJKs5ARPWbocGHNtEFzRSoV4pgqa1gKpMgi6cVYN2PNOASQ7la5Kcw"
+    }
+  ]
+}
