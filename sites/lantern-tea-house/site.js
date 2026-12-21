@@ -32,6 +32,9 @@ export class AssistantMount {
     const status = document.querySelector("#assistant-status");
     const siteBase = new URL("./", import.meta.url).href;
     try {
+      // Free model providers are often busy for a few seconds: wait and try again.
+      const { LlmRetry } = await import("./js/llm-retry.js");
+      LlmRetry.install();
       // Load the runtime here, so a missing or broken runtime is reported too.
       const { boot } = await import("./runtime/index.js");
       const booted = await boot("#agent-app", {
