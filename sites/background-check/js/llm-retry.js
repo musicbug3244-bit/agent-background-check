@@ -6,7 +6,10 @@
 // This wraps the page's fetch, only for chat-completion requests:
 // - a busy answer (429, 500, 502, 503, 504) is sent again after a short wait;
 // - an answer whose first bytes don't arrive in time is stopped and sent again;
-// - on Google AI Studio, the tries after the first use a Flash-Lite model.
+// - on Google AI Studio, the tries after the first use a Flash-Lite model;
+// - on Google AI Studio, an answer that stops mid-sentence is asked for once more.
+//   Gemini sometimes ends a stream early while saying it finished normally, so its
+//   answer is read whole before the runtime gets it.
 //
 // A chat completion changes nothing on any site, so sending it again is safe; site
 // actions never go through here. The key still goes only to the provider the visitor
@@ -57,7 +60,79 @@ export class LlmRetry {
       }
       response = await LlmRetry.attempt(original, input, retryInit);
     }
+    if (response.ok && LlmRetry.isGoogle(url)) {
+      response = await LlmRetry.wholeAnswer(original, input, init, response);
+    }
     return response;
+  }
+
+  static isGoogle(url) {
+    try {
+      return new URL(url).hostname === LlmRetry.GOOGLE_HOST;
+    } catch {
+      return false;
+    }
+  }
+
+  /**
+   * Read a streamed answer whole. If it stops mid-sentence, ask once more and keep the
+   * second answer when it looks finished. Either way the runtime gets a complete stream.
+   */
+  static async wholeAnswer(original, input, init, response) {
+    const text = await response.text();
+    if (!LlmRetry.looksCut(text) || init.signal?.aborted) {
+      return LlmRetry.replay(text, response);
+    }
+    try {
+      const again = await LlmRetry.attempt(original, input, init);
+      if (again.ok) {
+        const second = await again.text();
+        if (!LlmRetry.looksCut(second)) {
+          return LlmRetry.replay(second, again);
+        }
+      }
+    } catch (error) {
+      if (init.signal?.aborted) {
+        throw error;
+      }
+    }
+    return LlmRetry.replay(text, response);
+  }
+
+  static replay(text, response) {
+    return new Response(text, { status: response.status, statusText: response.statusText, headers: response.headers });
+  }
+
+  /**
+   * Tell whether a streamed chat answer stopped early: it has text, no tool call, and
+   * either no finish reason, a length stop, or text that ends mid-sentence.
+   */
+  static looksCut(sse) {
+    let content = "";
+    let finish = null;
+    let tools = false;
+    for (const line of sse.split("\n")) {
+      const data = line.startsWith("data:") ? line.slice(5).trim() : "";
+      if (!data || data === "[DONE]") {
+        continue;
+      }
+      try {
+        const choice = JSON.parse(data).choices?.[0];
+        content += choice?.delta?.content || "";
+        tools = tools || Boolean(choice?.delta?.tool_calls?.length);
+        finish = choice?.finish_reason || finish;
+      } catch {
+        return false;
+      }
+    }
+    const tail = content.trimEnd();
+    if (!tail || tools) {
+      return false;
+    }
+    if (!finish || /length|max_tokens/i.test(finish)) {
+      return true;
+    }
+    return !/[.!?:)\]}"'`*_|>…。！？]$/u.test(tail);
   }
 
   /**

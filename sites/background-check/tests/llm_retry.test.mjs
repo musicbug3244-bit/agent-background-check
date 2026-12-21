@@ -80,3 +80,28 @@ test("non-chat requests and client errors pass through once", async () => {
   await LlmRetry.fetch(b.fn, GOOGLE, chat("models/gemini-3.8-flash"));
   assert.equal(b.calls.length, 1);
 });
+
+const sse = (parts, finish = "stop") => parts.map((c) => `data: ${JSON.stringify({ choices: [{ delta: { content: c } }] })}\n\n`).join("")
+  + `data: ${JSON.stringify({ choices: [{ delta: {}, finish_reason: finish }] })}\n\ndata: [DONE]\n\n`;
+
+test("tells a cut answer from a finished one", () => {
+  assert.equal(LlmRetry.looksCut(sse(["- Hides things from"])), true);
+  assert.equal(LlmRetry.looksCut(sse(["The verdict is **Do not call**."])), false);
+  assert.equal(LlmRetry.looksCut(sse(["Done."], "length")), true);
+  assert.equal(LlmRetry.looksCut(sse(["| a | b |"])), false);
+  const tool = `data: ${JSON.stringify({ choices: [{ delta: { tool_calls: [{ index: 0, function: { name: "x" } }] }, finish_reason: "tool_calls" }] })}\n\n`;
+  assert.equal(LlmRetry.looksCut(tool), false);
+});
+
+test("a Google answer cut mid-sentence is asked for once more", async () => {
+  const bodies = [sse(["- Hides things from"]), sse(["- Hides things from you."])];
+  let n = 0;
+  const fn = async () => new Response(bodies[n++], { status: 200 });
+  const res = await LlmRetry.fetch(fn, GOOGLE, chat("models/gemini-3.8-flash"));
+  assert.equal(n, 2);
+  assert.match(await res.text(), /from you\./);
+  let m = 0;
+  const other = async () => { m += 1; return new Response(bodies[0], { status: 200 }); };
+  await LlmRetry.fetch(other, "https://api.groq.com/openai/v1/chat/completions", chat("m"));
+  assert.equal(m, 1);
+});
