@@ -23,13 +23,45 @@ test("retries a busy chat request and returns the good answer", async () => {
   assert.equal(calls.length, 2);
 });
 
-test("last try on Google AI Studio uses Flash-Lite", async () => {
+test("retries on Google AI Studio use another Flash-Lite model", async () => {
   const { fn, calls } = fakeFetch([503, 503, 200]);
   const res = await LlmRetry.fetch(fn, GOOGLE, chat("models/gemini-3.8-flash"));
   assert.equal(res.status, 200);
   assert.equal(calls.length, 3);
-  assert.equal(JSON.parse(calls[1].body).model, "models/gemini-3.8-flash");
-  assert.equal(JSON.parse(calls[2].body).model, LlmRetry.GOOGLE_FALLBACK);
+  assert.equal(JSON.parse(calls[0].body).model, "models/gemini-3.8-flash");
+  assert.equal(JSON.parse(calls[1].body).model, LlmRetry.GOOGLE_FALLBACK);
+  const lite = fakeFetch([503, 200]);
+  await LlmRetry.fetch(lite.fn, GOOGLE, chat("models/gemini-3.5-flash-lite"));
+  assert.equal(JSON.parse(lite.calls[1].body).model, LlmRetry.GOOGLE_SECOND_FALLBACK);
+});
+
+test("a try whose first bytes stall is stopped and sent again", async () => {
+  LlmRetry.FIRST_BYTES_MS = 30;
+  let n = 0;
+  const fn = (input, init) => {
+    n += 1;
+    if (n === 1) {
+      return new Promise((resolve, reject) => init.signal.addEventListener("abort", () => reject(init.signal.reason)));
+    }
+    return Promise.resolve(new Response("data: [DONE]\n\n", { status: 200 }));
+  };
+  const res = await LlmRetry.fetch(fn, GOOGLE, chat("models/gemini-3.8-flash"));
+  assert.equal(res.status, 200);
+  assert.equal(await res.text(), "data: [DONE]\n\n");
+  assert.equal(n, 2);
+  const never = (input, init) => new Promise((resolve, reject) => init.signal.addEventListener("abort", () => reject(init.signal.reason)));
+  const last = await LlmRetry.fetch(never, GOOGLE, chat("m"));
+  assert.equal(last.status, 504);
+  assert.match((await last.json()).error.message, /did not start answering/);
+  LlmRetry.FIRST_BYTES_MS = 18000;
+});
+
+test("the visitor's own stop still throws", async () => {
+  const stop = new AbortController();
+  const never = (input, init) => new Promise((resolve, reject) => init.signal.addEventListener("abort", () => reject(init.signal.reason)));
+  const pending = LlmRetry.fetch(never, GOOGLE, { ...chat("m"), signal: stop.signal });
+  stop.abort(new DOMException("stop", "AbortError"));
+  await assert.rejects(pending, /stop/);
 });
 
 test("other providers keep their model", async () => {

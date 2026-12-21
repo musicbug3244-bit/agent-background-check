@@ -1,20 +1,24 @@
-// llm-retry.js — waits and tries again when a free model provider is busy.
+// llm-retry.js — waits and tries again when a free model provider is busy or stalls.
 //
 // Free tiers (Google AI Studio, OpenRouter's :free models) often answer a chat request
-// with HTTP 503 "high demand" or 429 for a few seconds. The runtime then shows an error
-// and the visitor must send the message again. This wraps the page's fetch, only for
-// chat-completion requests, and tries the same request again after a short wait. On
-// Google AI Studio, when the chosen Flash model stays busy, the last try uses Flash-Lite.
+// with HTTP 503 "high demand" or 429, or accept it and then send nothing for a long
+// time. The runtime then shows an error, or the message runs out of its 90 seconds.
+// This wraps the page's fetch, only for chat-completion requests:
+// - a busy answer (429, 500, 502, 503, 504) is sent again after a short wait;
+// - an answer whose first bytes don't arrive in time is stopped and sent again;
+// - on Google AI Studio, the tries after the first use a Flash-Lite model.
 //
 // A chat completion changes nothing on any site, so sending it again is safe; site
-// actions never go through here. Nothing else about the request changes, and the key
-// still goes only to the provider the visitor chose.
+// actions never go through here. The key still goes only to the provider the visitor
+// chose, and nothing else about the request changes.
 
 export class LlmRetry {
   static WAITS_MS = [1500, 4000];
+  static FIRST_BYTES_MS = 18000;
   static BUSY = new Set([429, 500, 502, 503, 504]);
   static GOOGLE_HOST = "generativelanguage.googleapis.com";
   static GOOGLE_FALLBACK = "models/gemini-3.5-flash-lite";
+  static GOOGLE_SECOND_FALLBACK = "models/gemini-3.1-flash-lite";
 
   /**
    * Wrap globalThis.fetch once.
@@ -41,20 +45,90 @@ export class LlmRetry {
     if (!LlmRetry.isChat(url, init)) {
       return original(input, init);
     }
-    let response = await original(input, init);
-    for (let attempt = 0; attempt < LlmRetry.WAITS_MS.length && LlmRetry.BUSY.has(response.status); attempt += 1) {
+    const retryInit = LlmRetry.fallback(url, init);
+    let response = await LlmRetry.attempt(original, input, init);
+    for (let i = 0; i < LlmRetry.WAITS_MS.length && LlmRetry.BUSY.has(response.status); i += 1) {
       if (init.signal?.aborted) {
         break;
       }
-      await LlmRetry.wait(LlmRetry.WAITS_MS[attempt], init.signal);
-      const last = attempt === LlmRetry.WAITS_MS.length - 1;
-      response = await original(input, last ? LlmRetry.fallback(url, init) : init);
+      await LlmRetry.wait(LlmRetry.WAITS_MS[i], init.signal);
+      if (init.signal?.aborted) {
+        break;
+      }
+      response = await LlmRetry.attempt(original, input, retryInit);
     }
     return response;
   }
 
   /**
-   * On Google AI Studio, the last try asks Flash-Lite instead of a busy Flash model.
+   * Send once. Resolve when the first bytes of the answer arrive, or with a 504 answer
+   * when they don't arrive in time. The visitor's own stop still throws as before.
+   */
+  static async attempt(original, input, init) {
+    const controller = new AbortController();
+    const outer = init.signal;
+    const onOuterAbort = () => controller.abort(outer.reason);
+    if (outer?.aborted) {
+      controller.abort(outer.reason);
+    } else {
+      outer?.addEventListener?.("abort", onOuterAbort, { once: true });
+    }
+    let slow = false;
+    const timer = setTimeout(() => {
+      slow = true;
+      controller.abort(new DOMException("The AI provider did not start answering in time.", "TimeoutError"));
+    }, LlmRetry.FIRST_BYTES_MS);
+    try {
+      const response = await original(input, { ...init, signal: controller.signal });
+      if (!response.ok || !response.body) {
+        return response;
+      }
+      const reader = response.body.getReader();
+      const first = await reader.read();
+      const body = new ReadableStream({
+        start(sink) {
+          if (first.done) {
+            sink.close();
+          } else {
+            sink.enqueue(first.value);
+          }
+        },
+        async pull(sink) {
+          const { value, done } = await reader.read();
+          if (done) {
+            sink.close();
+          } else {
+            sink.enqueue(value);
+          }
+        },
+        cancel(reason) {
+          return reader.cancel(reason);
+        },
+      });
+      return new Response(body, { status: response.status, statusText: response.statusText, headers: response.headers });
+    } catch (error) {
+      if (slow && !outer?.aborted) {
+        return LlmRetry.slowAnswer();
+      }
+      throw error;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  /**
+   * The answer a stalled try gives: a 504, so it is tried again, and if it was the last
+   * try the visitor reads why.
+   */
+  static slowAnswer() {
+    const seconds = Math.round(LlmRetry.FIRST_BYTES_MS / 1000);
+    const message = `The AI provider did not start answering within ${seconds} seconds.`;
+    return new Response(JSON.stringify({ error: { message } }), { status: 504, headers: { "Content-Type": "application/json" } });
+  }
+
+  /**
+   * On Google AI Studio, tries after the first ask a Flash-Lite model other than the
+   * busy one. Other providers get the same request again.
    */
   static fallback(url, init) {
     try {
@@ -62,10 +136,11 @@ export class LlmRetry {
         return init;
       }
       const body = JSON.parse(init.body);
-      if (typeof body.model !== "string" || /flash-lite/.test(body.model)) {
+      if (typeof body.model !== "string") {
         return init;
       }
-      body.model = LlmRetry.GOOGLE_FALLBACK;
+      const current = body.model.replace(/^models\//, "");
+      body.model = current === LlmRetry.GOOGLE_FALLBACK.replace(/^models\//, "") ? LlmRetry.GOOGLE_SECOND_FALLBACK : LlmRetry.GOOGLE_FALLBACK;
       return { ...init, body: JSON.stringify(body) };
     } catch {
       return init;
