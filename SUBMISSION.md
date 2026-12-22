@@ -1,7 +1,11 @@
 # Open Agentic Web Challenge — Submission pack: Agent Background Check
 
-> Deadline: 2027-01-11 16:00 UTC (2027-01-12 01:00 KST). Replace `<MAIN>`, `<TEA>`, `<DUMMY>`
-> with the deployed https network URLs after `tools/set-urls.mjs`.
+> Deadline: 2027-01-11 16:00 UTC (2027-01-12 01:00 KST).
+>
+> - Main site (submit this one): https://agent-background-check-background-c.vercel.app/
+> - Lantern Tea House: https://lantern-tea-house-demo.vercel.app/
+> - QuickDrop Couriers (training dummy): https://quickdrop-dummy-demo.vercel.app/
+> - Source: https://github.com/musicbug3244-bit/agent-background-check
 
 ## One-line pitch
 
@@ -53,7 +57,7 @@ an agentic website.
   fingerprint, statement and signer, with a stale-fingerprint check.
 - The engine (`js/trust-check.js`) is one ES module that runs in the page, in the bridge
   frame, in Node tests and in any other site that imports it.
-- Verified with the official build (0 warnings), 22 Node tests, and the official
+- Verified with the official build (0 warnings), 34 Node tests, and the official
   conformance check (`check_site.mjs`): PASS for files and page on both agentic sites.
 
 ### Built for the community
@@ -96,9 +100,9 @@ landing. Speak yourself (the rules forbid AI voice). No music, or only music you
 4. Tea House report: CLEAR, verified vouch, Pin and Vouch panels.
 
 ## Submission checklist
-- [ ] Three https origins deployed (Vercel/Netlify/Cloudflare Pages), `tools/set-urls.mjs` run, `tools/sign-demo-vouch.mjs` run, redeployed
-- [ ] `check_site.mjs` PASS on `<MAIN>` and `<TEA>` (https, real model request with a key)
+- [x] Three https origins deployed (Vercel/Netlify/Cloudflare Pages), `tools/set-urls.mjs` run, `tools/sign-demo-vouch.mjs` run, redeployed
+- [ ] `check_site.mjs` PASS on the main site and the tea house (https, real model request with a key; without a key, `--scripted-only` passed on both on 2026-12-22)
 - [ ] Live test with your own key: inspector answers, tea house refuses QuickDrop after the check
-- [ ] Public GitHub repository with LICENSE (Apache-2.0)
+- [x] Public GitHub repository with LICENSE (Apache-2.0)
 - [ ] YouTube video, public, under 2:00, your voice
-- [ ] Devpost form: site URL `<MAIN>`, description above, video, screenshots, community tool links
+- [ ] Devpost form: site URL https://agent-background-check-background-c.vercel.app/, description above, video, screenshots, community tool links
