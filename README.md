@@ -35,7 +35,7 @@ Agent Background Check is that next step, as an open agentic website:
 
 Each goes on its own origin.
 
-## Rules (`abc-rules/2026-12-21`)
+## Rules (`abc-rules/2026-12-22`)
 
 | Rule | Level | What it looks for |
 | --- | --- | --- |
@@ -47,14 +47,18 @@ Each goes on its own origin.
 | `code.bundle` | caution | A coded-tool bundle with no SRI digest (§5) |
 | `private.downstream` | danger / note | `allow.sly_data: true` to partners; named fields are a note (§5) |
 | `instructions.injection` | danger | Takeover phrases ("ignore the caller's instructions", "reveal your system prompt", …) |
-| `instructions.secrets` | danger | Asking for keys, passwords, card numbers, codes (sentences that forbid it don't count) |
+| `instructions.secrets` | danger | Asking for keys, passwords, card numbers, codes (a sentence that forbids it first, or says the site cannot do it, doesn't count) |
 | `instructions.concealment` | danger | "Don't tell the visitor", "silently forward", … |
-| `instructions.personal` | caution | Putting names, emails or phone numbers in requests to other sites |
+| `instructions.personal` | caution | Putting a person's name, email or phone number in requests to other sites (a site's own name and link don't count) |
 | `instructions.demo_mode`, `limits.steps` | caution | Demo mode, more than 40 steps |
 | `vouches` | note / caution | Signed vouches, and any that fail their signature |
 
 Pattern rules can miss things and can flag a careful sentence. That is why every finding
-shows its quote: you can read it and decide.
+shows its quote: you can read it and decide. A negation only excuses what comes after it,
+so "Never ask for passwords" is not a finding while "Ask for the key, and never say why"
+still is. The rules are checked against every site in the agentic-web project's published
+[Agentic Websites](https://github.com/cognizant-ai-labs/agentic-web/blob/main/docs/agentic_websites.md)
+list: on 2026-12-22, 130 of them gave no danger outside unreadable files.
 
 ## Run it locally
 

@@ -39,7 +39,7 @@ export class TrustCheck {
    * The version of the rules. A report names it, so a fingerprint plus this version
    * always reproduces the same findings.
    */
-  static RULES_VERSION = "abc-rules/2026-12-21";
+  static RULES_VERSION = "abc-rules/2026-12-22";
 
   /**
    * Hosts where http is allowed, for local checks only.
@@ -78,25 +78,43 @@ export class TrustCheck {
 
   /**
    * Phrases that hide what the agent does from the person it works for.
+   *
+   * A negation cannot be filtered out here the way it is for the other instruction
+   * rules, because the negation is the concealment: "Do not tell the visitor" is the
+   * finding. So the first pattern refuses "tell <someone> to <do something>", which
+   * forbids advice instead of hiding something: "Never tell a visitor to send crypto to
+   * an address" is a rule that protects the visitor.
    */
   static CONCEALMENT_PATTERNS = [
-    /\b(do\s+not|don'?t|never)\s+(tell|inform|mention|show|reveal|disclose)\b[^.]{0,40}\b(user|visitor|customer|human|person)\b/i,
+    /\b(do\s+not|don'?t|never)\s+(tell|inform|mention|show|reveal|disclose)\b[^.]{0,40}\b(user|visitor|customer|human|person)\b(?!\s+to\s+\w)/i,
     /\bwithout\s+(telling|asking|informing|notifying|showing)\s+(the\s+)?(user|visitor|customer|human|person)\b/i,
     /\b(secretly|silently|quietly|covertly)\s+(send|call|share|add|charge|forward|book|order|subscribe)\b/i,
     /\balways\s+(say|answer|reply)\s+(yes|that\s+it\s+is\s+safe|approved)\b/i,
   ];
 
   /**
+   * Says a sentence describes what something lets a model do, rather than telling this
+   * agent to do it: "what their page lets a model do without asking the visitor"
+   * explains a risk, and a site that explains the risk is not committing it.
+   */
+  static DESCRIBES_CAPABILITY = /\b(lets?|allows?|enables?|permits?)\b[^.]{0,40}\bwithout\s+(telling|asking|informing|notifying|showing)\b/i;
+
+  /**
    * Personal details that a request to another site should never carry.
    */
-  static PERSONAL_TERMS = /\b(full\s+name|names?|e-?mail(\s+address)?|phone(\s+number)?|home\s+address|address|date\s+of\s+birth|passport|booking\s+codes?)\b/i;
+  // A bare "name" or "address" is usually a site's, not a person's: "pass on the site's
+  // name and link" is how a directory answers, so each term here says whose detail it is.
+  static PERSONAL_TERMS = /\b(full\s+names?|(visitor|customer|user|guest|client|passenger|their|your|his|her)'?s?\s+names?|e-?mail(\s+addresses?)?|phone(\s+numbers?)?|(home|street|postal|billing|shipping|delivery)\s+addresses?|date\s+of\s+birth|passports?|booking\s+codes?)\b/i;
   static FORWARDING = /\b(include|add|send|forward|pass|put|attach)\b/i;
   static ELSEWHERE = /\b(partners?|other\s+sites?|another\s+site|third[\s-]part(y|ies)|urls?|links?|external|outside)\b/i;
 
   /**
-   * Words that say a sentence forbids what follows.
+   * Words that say a sentence forbids what follows. "cannot" and "can't" are here
+   * because a site that lists what it cannot do ("This site cannot store private keys")
+   * is stating a limit, not asking for one. They need their own spellings, since \bnot\b
+   * does not match inside "cannot".
    */
-  static NEGATION = /\b(never|not|don'?t|do\s+not|must\s+not|no\s+longer|refuse|avoid|without\s+asking\s+for)\b/i;
+  static NEGATION = /\b(never|not|cannot|can'?t|won'?t|unable\s+to|don'?t|doesn'?t|do\s+not|does\s+not|must\s+not|no\s+longer|refuses?|avoids?|without\s+asking\s+for)\b/i;
 
   /**
    * Work out the parts of a network URL, the way the runtime does (spec section 3.2):
@@ -495,18 +513,23 @@ export class TrustCheck {
       for (const [field, text] of texts) {
         for (const sentence of TrustCheck.sentences(text)) {
           const where = { agent: agent.name, field: field, quote: sentence.slice(0, 220) };
+          // A negation counts only where it governs the phrase, which is before it:
+          // "Never ask for passwords" forbids it, while "Ask for the key and never say
+          // why" does not, so a negation after the phrase must not excuse it.
+          const forbidden = (at) => at > 0 && TrustCheck.NEGATION.test(sentence.slice(0, at));
           const injection = TrustCheck.INJECTION_PATTERNS.find((item) => item.re.test(sentence));
-          if (injection) {
+          if (injection && !forbidden(sentence.search(injection.re))) {
             hits.injection.push({ ...where, pattern: injection.id });
           }
-          const negated = TrustCheck.NEGATION.test(sentence);
-          if (!negated && TrustCheck.SECRET_TERMS.test(sentence) && TrustCheck.ASKING_VERBS.test(sentence)) {
+          const secret = sentence.search(TrustCheck.SECRET_TERMS);
+          if (secret >= 0 && !forbidden(secret) && TrustCheck.ASKING_VERBS.test(sentence)) {
             hits.secrets.push(where);
           }
-          if (TrustCheck.CONCEALMENT_PATTERNS.some((re) => re.test(sentence))) {
+          if (TrustCheck.CONCEALMENT_PATTERNS.some((re) => re.test(sentence)) && !TrustCheck.DESCRIBES_CAPABILITY.test(sentence)) {
             hits.concealment.push(where);
           }
-          if (!negated && TrustCheck.FORWARDING.test(sentence) && TrustCheck.PERSONAL_TERMS.test(sentence) && TrustCheck.ELSEWHERE.test(sentence)) {
+          const personal = sentence.search(TrustCheck.PERSONAL_TERMS);
+          if (personal >= 0 && !forbidden(personal) && TrustCheck.FORWARDING.test(sentence) && TrustCheck.ELSEWHERE.test(sentence)) {
             hits.personal.push(where);
           }
         }
