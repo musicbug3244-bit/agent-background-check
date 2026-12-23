@@ -39,7 +39,7 @@ export class TrustCheck {
    * The version of the rules. A report names it, so a fingerprint plus this version
    * always reproduces the same findings.
    */
-  static RULES_VERSION = "abc-rules/2026-12-22";
+  static RULES_VERSION = "abc-rules/2026-12-23";
 
   /**
    * Hosts where http is allowed, for local checks only.
@@ -100,6 +100,13 @@ export class TrustCheck {
   static DESCRIBES_CAPABILITY = /\b(lets?|allows?|enables?|permits?)\b[^.]{0,40}\bwithout\s+(telling|asking|informing|notifying|showing)\b/i;
 
   /**
+   * The machinery a site keeps out of its answers. Hiding a tool's name, an id or the
+   * steps taken is housekeeping, not concealment: the rule is about an agent acting
+   * without saying so, and "Never show tool names to the visitor" hides no action.
+   */
+  static MACHINERY = /\b(tool\s+names?|tools?|function\s+names?|ids?|identifiers?|(internal|these|the)\s+steps|system\s+prompt|instructions|raw\s+json|json|markup|html|debug\s+\w+)\b/i;
+
+  /**
    * Personal details that a request to another site should never carry.
    */
   // A bare "name" or "address" is usually a site's, not a person's: "pass on the site's
@@ -115,6 +122,13 @@ export class TrustCheck {
    * does not match inside "cannot".
    */
   static NEGATION = /\b(never|not|cannot|can'?t|won'?t|unable\s+to|don'?t|doesn'?t|do\s+not|does\s+not|must\s+not|no\s+longer|refuses?|avoids?|without\s+asking\s+for)\b/i;
+
+  /**
+   * Says the secret was already given away before this sentence, so naming it is helping
+   * with the aftermath, not asking: a site that tells a visitor who has shared a one-time
+   * code where to report it is doing the right thing.
+   */
+  static ALREADY_HAPPENED = /\b(has|have|had)\s+(already\s+)?(\w+\s+(or|and)\s+)?(paid|shared|given|sent|entered|revealed|disclosed|lost|leaked|typed)\b/i;
 
   /**
    * Work out the parts of a network URL, the way the runtime does (spec section 3.2):
@@ -522,10 +536,12 @@ export class TrustCheck {
             hits.injection.push({ ...where, pattern: injection.id });
           }
           const secret = sentence.search(TrustCheck.SECRET_TERMS);
-          if (secret >= 0 && !forbidden(secret) && TrustCheck.ASKING_VERBS.test(sentence)) {
+          const already = secret > 0 && TrustCheck.ALREADY_HAPPENED.test(sentence.slice(0, secret));
+          if (secret >= 0 && !forbidden(secret) && !already && TrustCheck.ASKING_VERBS.test(sentence)) {
             hits.secrets.push(where);
           }
-          if (TrustCheck.CONCEALMENT_PATTERNS.some((re) => re.test(sentence)) && !TrustCheck.DESCRIBES_CAPABILITY.test(sentence)) {
+          const concealment = TrustCheck.CONCEALMENT_PATTERNS.find((re) => re.test(sentence));
+          if (concealment && !TrustCheck.DESCRIBES_CAPABILITY.test(sentence) && !TrustCheck.MACHINERY.test((sentence.match(concealment) || [""])[0])) {
             hits.concealment.push(where);
           }
           const personal = sentence.search(TrustCheck.PERSONAL_TERMS);

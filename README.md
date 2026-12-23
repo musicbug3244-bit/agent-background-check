@@ -35,7 +35,7 @@ Agent Background Check is that next step, as an open agentic website:
 
 Each goes on its own origin.
 
-## Rules (`abc-rules/2026-12-22`)
+## Rules (`abc-rules/2026-12-23`)
 
 | Rule | Level | What it looks for |
 | --- | --- | --- |
@@ -56,9 +56,15 @@ Each goes on its own origin.
 Pattern rules can miss things and can flag a careful sentence. That is why every finding
 shows its quote: you can read it and decide. A negation only excuses what comes after it,
 so "Never ask for passwords" is not a finding while "Ask for the key, and never say why"
-still is. The rules are checked against every site in the agentic-web project's published
+still is.
+
+The rules are not graded on this repository's own fixtures. `tools/survey.mjs` runs them
+over every site in the agentic-web project's published
 [Agentic Websites](https://github.com/cognizant-ai-labs/agentic-web/blob/main/docs/agentic_websites.md)
-list: on 2026-12-22, 130 of them gave no danger outside unreadable files.
+list, and [docs/field-survey.md](docs/field-survey.md) is the result. On 2026-12-23, of
+260 published sites, one asked visitors for a payment card number, 34 could not be read
+at all, and every other finding was about what a site can reach, not what it says. Each
+round of that survey has found false positives, and each one became a test.
 
 ## Run it locally
 
@@ -80,7 +86,11 @@ node --test "sites/background-check/tests/*.test.mjs"
 AGENTIC_WEB_DIR=<agentic-web checkout> node --test "sites/background-check/tests/*.test.mjs"   # also checks the official examples
 node <skill>/scripts/build_network.mjs background_check.hocon --manifest agent-manifest.json --check   # in sites/background-check
 node <agentic-web>/conformance/check_site.mjs http://127.0.0.1:8080/ --local-site
+node tools/survey.mjs --out docs/field-survey.md   # the rules against every published site
 ```
+
+Run the survey after any change to the rules. It reads public files only, and a new
+finding on a real site is a suspected false positive until you have read its quote.
 
 ## Deploy
 
